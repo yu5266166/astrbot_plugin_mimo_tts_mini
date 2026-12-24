@@ -170,6 +170,12 @@ async def handle_auto_tts(plugin, event: AstrMessageEvent) -> None:
             )
             if audio_path:
                 audio_comp = Record.fromFileSystem(str(audio_path))
-                result.chain = replace_auto_tts_text(chain, [audio_comp])
+                # Record-only LLM result chains can be discarded by some
+                # adapters/respond-stage validators. Send directly and retain
+                # the original text unless delivery succeeds.
+                audio_chain = MessageChain()
+                audio_chain.chain.append(audio_comp)
+                await event.send(audio_chain)
+                result.chain = replace_auto_tts_text(chain, [])
         except Exception as e:
-            logger.warning("[MiMO TTS] 自动合成失败，保留文字：%s", type(e).__name__)
+            logger.warning("[MiMO TTS] 自动合成或发送失败，保留文字：%s", type(e).__name__)

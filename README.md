@@ -6,7 +6,7 @@
 
 作者：[**unsuited_**](https://github.com/SteveBaka) · [**黎漫漫**](https://github.com/yu5266166)
 
-[![Version](https://img.shields.io/badge/version-v1.0.3-e96856?style=flat-square)](CHANGELOG.md) [![AstrBot](https://img.shields.io/badge/AstrBot-%3E%3D4.26.0-52646f?style=flat-square)](https://github.com/AstrBotDevs/AstrBot) [![QQ Group](https://img.shields.io/badge/QQ%E4%BA%A4%E6%B5%81%E7%BE%A4-1098066657-1b9b82?style=flat-square)](#交流与反馈)
+[![Version](https://img.shields.io/badge/version-v1.0.4-e96856?style=flat-square)](CHANGELOG.md) [![AstrBot](https://img.shields.io/badge/AstrBot-%3E%3D4.26.0-52646f?style=flat-square)](https://github.com/AstrBotDevs/AstrBot) [![QQ Group](https://img.shields.io/badge/QQ%E4%BA%A4%E6%B5%81%E7%BE%A4-1098066657-1b9b82?style=flat-square)](#交流与反馈)
 
 [快速开始](#快速开始) · [音色与情感](#音色与情感) · [指令速查](#指令速查) · [设置与会话](#设置与会话) · [支持平台](#支持平台) · [更新日志](CHANGELOG.md)
 

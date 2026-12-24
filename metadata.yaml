@@ -1,7 +1,7 @@
 name: astrbot_plugin_mimo_tts_mini
 display_name: MiMO TTS（简化版）
 author: unsuited_、黎漫漫
-version: v1.0.3
+version: v1.0.4
 desc: 使用 MiMO 朗读文本和对话回复，提供集群默认与 8 个命名音色、20 种情感、语音润色和唱歌模式。可在工作台试听、下载和管理会话。语音投递取决于平台适配器。
 category: media
 support_platforms:
