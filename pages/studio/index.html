@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>MiMO TTS（简化版）</title>
+  <link rel="stylesheet" href="./style.css?v=1.0.1">
+</head>
+<body>
+  <div id="app" v-cloak>
+    <header><div class="bar">
+      <div class="brand"><span class="mark"><i v-for="h in [10,20,28,16,23,10]" :style="{height:h+'px'}"></i></span>MiMO TTS <small>简化版</small></div>
+      <nav><a v-for="n in nav" v-bind="{href:'#'+n[0]}" :class="{active:page===n[0]}" :aria-current="page===n[0]?'page':null"><i v-html="icon(n[2])"></i>{{n[1]}}<b v-if="n[0]==='settings' && dirty">•</b></a></nav>
+    </div></header>
+    <main>
+      <div class="row heading"><h1>{{title}}</h1>
+        <small v-if="loaded" :class="data.has_api_key?'ok':'warn'">● {{data.has_api_key?'API 已配置':'待配置 API Key'}}</small>
+      </div>
+      <p v-if="!loaded" role="status">{{failure || '正在加载工作台…'}} <button v-if="failure" @click="init">重试</button></p>
+      <template v-else>
+        <div v-if="!data.has_api_key && page==='studio'" class="notice">尚未配置 MiMO API Key。 <a href="#settings">前往设置 →</a></div>
+        <form v-if="page==='studio'" @submit.prevent="synthesize">
+          <div class="workspace">
+            <section class="editor">
+              <div class="row"><h2>{{sing?'歌词':'朗读文本'}}</h2><button type="button" title="清空文本" @click="text=''" :disabled="!text"><i v-html="icon('trash')"></i>清空</button></div>
+              <div class="paper"><textarea v-model="text" aria-label="合成文本" maxlength="5000" :placeholder="sing?'在这里输入歌词…':'在这里输入或粘贴要朗读的文字…'"></textarea><div class="counter">{{Array.from(text).length}} / 5000</div></div>
+              <div class="row"><h2>内置音色</h2><small>{{voices.length}} 个音色</small></div>
+              <div class="voices"><button v-for="(v,i) in voices" type="button" :aria-pressed="voice===v.id" @click="voice=v.id">
+                <span class="wave" :class="'tone'+(i%5)"><i v-for="j in 5" :style="{height:(5+((i+2)*j*7)%13)+'px'}"></i></span>
+                <span>{{i?v.name:'默认'}}<small>{{i?v.style+' · '+v.gender:'跟随集群'}}</small></span>
+              </button></div>
+            </section>
+            <section class="params">
+              <div class="row"><h2>合成参数</h2><button type="button" title="恢复插件默认参数" @click="reset"><i v-html="icon('reset')"></i>恢复默认</button></div>
+              <div class="modes"><button v-for="m in [false,true]" type="button" :aria-pressed="sing===m" @click="switchMode(m)">{{m?'唱歌':'普通朗读'}}</button></div>
+              <label v-if="sing">唱歌风格<select v-model="style"><option value="">不指定风格</option><option v-for="s in data.styles">{{s}}</option></select></label>
+              <label v-else>情感<select v-model="read.emotion"><option v-for="e in ['', 'off', ...emotions]" :value="e">{{label(e)}}</option></select></label>
+              <label v-for="(name,key) in sliders">{{name}}<number-field v-model="tuning[key]" :bounds="field('default_'+key).slider"></number-field></label>
+              <small v-if="sing && style">风格组的语速和音高优先。</small>
+              <template v-if="!sing">
+                <div class="pair"><label>方言<input v-model.trim="read.dialect" maxlength="20" placeholder="普通话"></label><label>音量<select v-model="read.volume"><option value="">正常</option><option>轻声</option><option>大声</option></select></label></div>
+                <div class="switches"><label v-for="(name,k) in effects">{{name}}<input type="checkbox" role="switch" v-model="read[k]"></label></div>
+              </template>
+              <p v-else class="sub">歌词润色 · {{data.config.sing_lyrics_polish?'已开启':'未开启'}}</p>
+            </section>
+          </div>
+          <div class="actions"><audio v-if="audio" controls v-bind="{src:audio.src}"></audio><span v-else class="sub">{{voice==='mimo_default'?'默认':voice}} · {{data.config.audio_format.toUpperCase()}}</span>
+            <a v-if="audio" v-bind="{href:audio.src}" :download="'MiMO.'+audio.format">下载 {{audio.format.toUpperCase()}}</a>
+            <button class="primary" :disabled="busy || !data.has_api_key || !text.trim()"><i v-html="icon('sparkles')"></i>{{busy?'合成中…':sing?'合成歌曲':'合成语音'}}</button></div>
+        </form>
+        <form v-if="page==='settings'" @submit.prevent="save">
+          <details v-for="(group,g) in data.schema" :key="g" :open="['api_settings','voice_settings','tts_parameters'].includes(g)">
+            <summary>{{group.description}}</summary>
+            <div class="setting" v-for="(spec,key) in group.items" :key="key">
+              <div><label :for="key">{{spec.description}}</label><small>{{spec.hint}}</small></div>
+              <input v-if="spec.type==='bool'" type="checkbox" role="switch" :id="key" v-model="draft[key]">
+              <number-field v-else-if="spec.slider" :id="key" v-model="draft[key]" :bounds="spec.slider"></number-field>
+              <div v-else-if="spec.type==='list'" class="choices"><label v-for="(o,i) in spec.options"><input type="checkbox" :value="o" v-model="draft[key]">{{spec.labels?.[i]||o}}</label></div>
+              <select v-else-if="spec.options" :id="key" v-model="draft[key]"><option v-for="o in spec.options" :value="o">{{label(o)}}</option></select>
+              <textarea v-else-if="spec.type==='text'" :id="key" v-model="draft[key]" rows="6"></textarea>
+              <input v-else-if="key==='api_key'" :id="key" v-model.trim="draft[key]" type="password" autocomplete="new-password" :placeholder="data.has_api_key?'已配置，留空不修改':'输入 API Key'">
+              <input v-else :id="key" v-model="draft[key]" :type="key==='api_base_url'?'url':'text'" :required="key==='api_base_url'">
+            </div>
+          </details>
+          <div class="actions"><span class="warn" v-if="dirty">有未保存的修改</span><button type="button" @click="discard" :disabled="!dirty || busy">撤销修改</button><button class="primary" :disabled="!dirty || busy"><i v-html="icon('save')"></i>{{busy?'保存中…':'保存设置'}}</button></div>
+        </form>
+        <section v-if="page==='sessions'">
+          <div class="row tools"><input type="search" v-model="query" placeholder="搜索会话 ID 或消息来源"><button @click="refresh"><i v-html="icon('refresh')"></i>刷新</button></div>
+          <p v-if="!filtered.length" class="empty">没有匹配的会话</p>
+          <article v-for="s in filtered" :key="s.uid">
+            <div class="row"><div>{{s.uid}}<small>{{s.umo}} · {{s.settings.voice}} · {{s.settings.speed}}× · {{label(s.settings.emotion)}}</small></div><button :disabled="busy" @click="pending=''; edit=copy(s)"><i v-html="icon('edit')"></i>编辑</button></div>
+            <form v-if="edit?.uid===s.uid" @submit.prevent="changeSession('update')">
+              <div class="pair"><label>音色<select v-model="edit.settings.voice"><option v-for="v in voices" :value="v.id">{{v.name}}</option></select></label>
+                <label>情感<select v-model="edit.settings.emotion"><option v-for="e in [edit.settings.emotion==='auto'?'auto':'', 'off', ...emotions]" :value="e">{{label(e)}}</option></select></label>
+                <label v-for="(name,k) in sliders">{{name}}<number-field :bounds="field('default_'+k).slider" v-model="edit.settings[k]"></number-field></label>
+                <label>唱歌风格<select v-model="edit.settings.sing_style"><option value="">不指定</option><option v-for="s in data.styles">{{s}}</option></select></label>
+                <label>音频格式<select v-model="edit.format"><option value="">跟随全局</option><option v-for="f in formats">{{f}}</option></select></label>
+                <label v-for="(name,k) in overrides">{{name}}<select v-model="edit.settings[k]"><option :value="null">跟随全局</option><option :value="true">开</option><option :value="false">关</option></select></label>
+                <label>自动朗读<input type="checkbox" role="switch" v-model="edit.settings.tts_enabled"></label>
+              </div>
+              <div class="tools" v-if="pending" role="alert">{{pending==='delete'?'确认删除本会话配置？':'确认恢复默认设置？'}}<button type="button" :disabled="busy" @click="pending=''">取消</button><button type="button" class="danger" :disabled="busy" @click="changeSession(pending)">确认</button></div>
+              <div class="tools" v-else><button type="button" class="danger" @click="pending='delete'">删除配置</button><button type="button" @click="pending='reset'">恢复默认</button><button type="button" @click="edit=null">取消</button><button class="primary" :disabled="busy">保存会话</button></div>
+            </form>
+          </article>
+        </section>
+        <section v-if="page==='logs'">
+          <div class="row tools"><span>{{stats.enabled?'记录中':'日志未开启'}} · {{stats.total_files||0}} 个文件 · {{stats.total_size_kb||0}} KB</span>
+            <select v-model="level" aria-label="日志等级" @change="refresh"><option value="">全部等级</option><option>INFO</option><option>WARN</option><option>ERROR</option></select><button @click="refresh"><i v-html="icon('refresh')"></i>刷新</button></div>
+          <p v-if="!logs.length" class="empty">暂无日志</p>
+          <article v-for="l in logs"><small :class="l.level">{{l.ts}} · {{l.level}} · {{l.cat}}</small>{{l.msg}}<pre v-if="l.detail">{{l.detail}}</pre></article>
+        </section>
+        <section v-if="page==='about'" class="about">
+          <h2>MiMO TTS（简化版） {{data.version}}</h2><p>作者：unsuited_、黎漫漫</p>
+          <p>本插件基于 unsuited_ 开发的 MiMO TTS 进行简化，精简了日常使用所需的配置，并重新设计了管理界面。感谢原作者的开发与贡献。</p>
+          <p>QQ 交流群：1098066657</p>
+          <a href="https://github.com/yu5266166/astrbot_plugin_mimo_tts_mini" target="_blank" rel="noopener">简化版仓库 ↗</a> · <a href="https://github.com/SteveBaka/astrbot_plugin_mimo_tts" target="_blank" rel="noopener">原版 MiMO TTS ↗</a>
+        </section>
+      </template>
+    </main>
+    <div v-if="toast" role="status" class="toast" :class="{bad}">{{toast}}</div>
+  </div>
+  <script src="./vue.min.js?v=1.0.1"></script>
+  <script src="./vue-router.min.js?v=1.0.1"></script>
+  <script src="./icons.js?v=1.0.1"></script>
+  <script src="./app.js?v=1.0.1"></script>
+</body>
+</html>

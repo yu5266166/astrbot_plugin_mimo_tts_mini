@@ -1,0 +1,16 @@
+name: astrbot_plugin_mimo_tts_mini
+display_name: MiMO TTS（简化版）
+author: unsuited_、黎漫漫
+version: v1.0.1
+desc: 使用 MiMO 朗读文本与对话回复，支持 9 个内置音色、20 种情感、语音润色与唱歌。可在语音工作台试听、调整参数和管理会话。
+icon: mdi-account-voice
+repo: https://github.com/yu5266166/astrbot_plugin_mimo_tts_mini
+entry: main
+astrbot_version: ">=4.26.0"
+tags:
+  - tts
+  - mimo
+  - voice
+  - emotion
+  - speech
+  - 语音合成
