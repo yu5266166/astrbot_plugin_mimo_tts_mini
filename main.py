@@ -12,10 +12,12 @@ from pathlib import Path
 from typing import Optional
 
 import yaml
+from astrbot.api import logger
 from astrbot.api.event import AstrMessageEvent, filter
 from astrbot.api.provider import LLMResponse
 from astrbot.api.star import Context, Star, StarTools
 
+from .core.adaptive_tts import log_trigger, remember_voice_input
 from .core.config import ConfigManager
 from .core.constants import PLUGIN_ID, SKIP_PATTERNS
 from .core.polish import polish_text_with_llm
@@ -74,6 +76,14 @@ def _read_plugin_version() -> str:
     except Exception:
         pass
     return "unknown"
+
+
+class VoiceInputObserver(filter.CustomFilter):
+    """唤醒检查先于 STT；始终拒绝自己的空处理器，不额外唤醒会话。"""
+
+    def filter(self, event: AstrMessageEvent, cfg) -> bool:
+        remember_voice_input(event)
+        return False
 
 
 class MiMoTTSPlugin(Star):
@@ -177,12 +187,17 @@ class MiMoTTSPlugin(Star):
         self.user_state.reset_all()
 
     def _should_skip(self, text: str) -> bool:
-        return should_skip(
-            text,
-            self.config.min_text_length,
-            self.config.max_text_length,
-            SKIP_PATTERNS,
+        low, high = self.config.min_text_length, self.config.max_text_length
+        if not should_skip(text, low, high, SKIP_PATTERNS):
+            return False
+        size = len((text or "").strip())
+        reason = (
+            f"回复字数 {size} 不在 {low}–{high} 范围内"
+            if not low <= size <= high
+            else "空文本或匹配跳过规则"
         )
+        log_trigger(self, f"跳过自动语音：{reason}，保留文字")
+        return True
 
     async def _polish_text_with_llm(self, text: str, uid: str) -> str:
         """Use LLM to inject MiMO audio tags into text before TTS."""
@@ -209,13 +224,16 @@ class MiMoTTSPlugin(Star):
                 settings_override=settings_override,
             )
         except Exception as e:
-            self.plog.error("TTS", f"合成失败: {e}")
+            self.plog.error("TTS", f"合成失败: {type(e).__name__}")
             raise
-        if audio_path:
-            size_kb = round(audio_path.stat().st_size / 1024, 1)
-            self.plog.info("TTS", f"合成完成 {size_kb}KB → {audio_path.name}")
-            self.user_state.recent_files.append((time.time(), audio_path))
-            self.user_state.cleanup_recent_files()
+        if not audio_path:
+            logger.warning("[MiMO TTS] 合成失败：未返回音频")
+            self.plog.error("TTS", "合成失败：未返回音频")
+            return None
+        size_kb = round(audio_path.stat().st_size / 1024, 1)
+        self.plog.info("TTS", f"合成完成 {size_kb}KB → {audio_path.name}")
+        self.user_state.recent_files.append((time.time(), audio_path))
+        self.user_state.cleanup_recent_files()
         return audio_path
 
     def start_background(self, work: Coroutine) -> None:
@@ -231,6 +249,10 @@ class MiMoTTSPlugin(Star):
             task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
         await self.synth.close_provider()
+
+    @filter.custom_filter(VoiceInputObserver)
+    async def observe_voice_input(self, event: AstrMessageEvent) -> None:
+        """仅用于挂载转写前观察器，不处理或拦截消息。"""
 
     @filter.on_decorating_result(priority=100)
     async def on_decorating_result(self, event: AstrMessageEvent):

@@ -15,13 +15,13 @@ from astrbot.api import logger
 from astrbot.api.event import AstrMessageEvent, MessageChain
 from astrbot.api.message_components import Record
 
+from ..core.adaptive_tts import log_trigger
 from ..core.stream_compat import (
     claim_voice_send,
     extract_text_from_llm_response,
     has_voice_sent,
     is_streaming_result,
     resolve_tts_active,
-    text_hash,
     voice_dedup,
 )
 from ..core.text_utils import looks_like_hidden_prompt_or_reasoning
@@ -35,11 +35,11 @@ async def _send_voice(
     tts_text: str,
     uset: dict,
     polished: bool,
-) -> None:
+) -> bool:
     emo_override = _detect_emotion(uset, tts_text)
     audio_path = await plugin._do_tts(tts_text, uid, emotion_override=emo_override)
     if not audio_path:
-        return
+        return False
     chain = MessageChain()
     chain.chain.append(Record.fromFileSystem(str(audio_path)))
     await event.send(chain)
@@ -51,11 +51,14 @@ async def _send_voice(
         getattr(audio_path, "name", audio_path),
         polished,
     )
+    return True
 
 
 async def handle_llm_response_tts(plugin, event: AstrMessageEvent, resp) -> None:
     """AstrBot on_llm_response：仅流式路径自动 TTS；非流式交给 main decorate。"""
     if not getattr(plugin.config, "stream_llm_tts_compat", True):
+        if is_streaming_result(event.get_result()):
+            log_trigger(plugin, "流式兼容已关闭，跳过流式补音")
         return
 
     plain = extract_text_from_llm_response(resp)
@@ -74,25 +77,14 @@ async def handle_llm_response_tts(plugin, event: AstrMessageEvent, resp) -> None
         return
 
     if not resolve_tts_active(plugin, event, uid):
-        logger.info(
-            "MiMO TTS（简化版）: auto TTS inactive on llm_response, skip. "
-            "(auto_tts=%s tts_enabled=%s smart=%s hook=llm_response)",
-            plugin.config.get("auto_tts", True),
-            uset.get("tts_enabled", True),
-            getattr(plugin.config, "smart_auto_tts_mode", False),
-        )
         return
 
     dedup = voice_dedup(plugin)
     if has_voice_sent(event):
-        logger.info("MiMO TTS（简化版）: skip llm_response TTS (voice already sent) uid=%s", uid)
+        log_trigger(plugin, "跳过重复回复：本事件已安排或发送语音")
         return
     if dedup.seen(uid, plain):
-        logger.info(
-            "MiMO TTS（简化版）: skip llm_response TTS (dedup) uid=%s hash=%s",
-            uid,
-            text_hash(plain)[:12],
-        )
+        log_trigger(plugin, "跳过流式补音：短时间内重复回复")
         return
 
     chain = list(getattr(result, "chain", None) or [])
@@ -105,10 +97,6 @@ async def handle_llm_response_tts(plugin, event: AstrMessageEvent, resp) -> None
         return
 
     if plugin._should_skip(plain):
-        logger.info(
-            "MiMO TTS（简化版）: skip llm_response TTS (len/skip) chars=%d",
-            len(plain),
-        )
         return
     if looks_like_hidden_prompt_or_reasoning(plain):
         logger.warning("MiMO TTS（简化版）: skip llm_response TTS (hidden prompt/reasoning)")
@@ -141,15 +129,16 @@ async def handle_llm_response_tts(plugin, event: AstrMessageEvent, resp) -> None
                 plugin.plog.info("Polish", f"LLM 润色触发 uid={uid} (stream)")
                 tts_text = await plugin._polish_text_with_llm(plain, uid)
 
-            await _send_voice(
+            if not await _send_voice(
                 plugin, event, uid, tts_text, uset, polished=polish_enabled
-            )
+            ):
+                return
             dedup.mark(uid, plain)
             if tts_text != plain:
                 dedup.mark(uid, tts_text)
         except Exception as e:
-            logger.warning("MiMO TTS（简化版）: llm_response TTS failed: %s", e)
-            plugin.plog.error("TTS", f"流式自动合成失败: {e}")
+            logger.warning("[MiMO TTS] 流式合成或发送失败：%s", type(e).__name__)
+            plugin.plog.error("TTS", f"流式合成或发送失败: {type(e).__name__}")
 
     plugin.start_background(_stream_postwork())
     logger.info(

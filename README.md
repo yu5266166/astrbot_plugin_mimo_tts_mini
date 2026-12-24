@@ -6,7 +6,7 @@
 
 作者：[**unsuited_**](https://github.com/SteveBaka) · [**黎漫漫**](https://github.com/yu5266166)
 
-[![Version](https://img.shields.io/badge/version-v1.0.2-e96856?style=flat-square)](CHANGELOG.md) [![AstrBot](https://img.shields.io/badge/AstrBot-%3E%3D4.26.0-52646f?style=flat-square)](https://github.com/AstrBotDevs/AstrBot) [![QQ Group](https://img.shields.io/badge/QQ%E4%BA%A4%E6%B5%81%E7%BE%A4-1098066657-1b9b82?style=flat-square)](#交流与反馈)
+[![Version](https://img.shields.io/badge/version-v1.0.3-e96856?style=flat-square)](CHANGELOG.md) [![AstrBot](https://img.shields.io/badge/AstrBot-%3E%3D4.26.0-52646f?style=flat-square)](https://github.com/AstrBotDevs/AstrBot) [![QQ Group](https://img.shields.io/badge/QQ%E4%BA%A4%E6%B5%81%E7%BE%A4-1098066657-1b9b82?style=flat-square)](#交流与反馈)
 
 [快速开始](#快速开始) · [音色与情感](#音色与情感) · [指令速查](#指令速查) · [设置与会话](#设置与会话) · [支持平台](#支持平台) · [更新日志](CHANGELOG.md)
 
@@ -91,10 +91,16 @@
 | 06 · 唱歌与风格 | 风格库为 JSON 数组，最多 20 组。演唱润色和自然语言唱歌默认关闭。演唱模板保留 `{style}` 和 `{text}` |
 | 07 · 高级设置与日志 | 请求默认超时 60 秒，失败重试 2 次。工作台日志默认关闭，开启后按 7 天滚动清理 |
 
+### 如何语音回语音、文字回文字？
+
+在「04 · 自动朗读与输出」开启「自动朗读回复」和「智能模式」，在触发条件中勾选「语音输入」。保持 AstrBot 的语音转文字（STT）开启。若只想收到语音，请关闭「保留回复文字」，并使用非流式对话。
+
+插件在 STT 转写前为当前事件记录语音标记，不保存输入音频或转写文本。标记缺失时检查当前消息链，再尝试识别 OneBot（含 NapCat）或 QQ 官方适配器的原始消息。语音与文字混发按语音处理；仅引用或转发语音不算。普通文字中出现“语音”二字也不会触发自动朗读。
+
 ### 为什么没有自动朗读？
 
 - 先检查全局 `auto_tts` 和会话 `/tts_on`，再检查回复长度、触发概率及消息中是否已有语音。`min_text_length` 和 `max_text_length` 不限制手动指令；工作台单次输入上限为 5000 字。
-- **智能模式**不看概率。需在「触发条件」勾选「语音输入」，且适配器能将输入识别为语音。仅勾选「自然语言朗读」不会触发自动回复朗读。
+- **智能模式**忽略概率。回复过短、过长或合成失败时保留文字。可在 AstrBot 日志中查找 `[MiMO TTS]`，或开启插件日志后在工作台查看 `AutoTTS` 的识别来源和跳过原因。
 - **自然语言朗读**是独立入口，不要求开启智能模式。勾选后，唤醒消息匹配朗读句式时会直接合成指定内容。自然语言唱歌另有开关，默认冷却 30 秒，工具兜底需对话模型支持工具调用。
 
 ### 文字、流式和润色如何配合？

@@ -16,7 +16,16 @@ from __future__ import annotations
 
 import random
 import re
+from collections.abc import Mapping
 from typing import Any, Iterable
+
+from astrbot.api import logger
+from astrbot.api.message_components import Record
+
+from .stream_compat import _event_extra, _set_event_extra
+
+EXTRA_VOICE_INPUT = "_mimo_tts_mini_voice_input"
+_QQ_AUDIO_EXTS = (".mp3", ".wav", ".ogg", ".m4a", ".amr", ".silk")
 
 # 统一「智能触发条件」多选项（Dashboard checkbox）
 ADAPTIVE_TRIGGER_CHOICES = ("voice_input", "nl_voice")
@@ -58,41 +67,68 @@ def parse_adaptive_triggers(raw: Any) -> frozenset[str]:
 
 
 def message_has_record(segments: Any) -> bool:
-    """顶层消息链是否含语音段（Record）。"""
-    if not segments:
-        return False
-    for seg in segments:
-        if seg is None:
-            continue
-        # 优先精确类型（运行时真 Record）
-        try:
-            from astrbot.api.message_components import Record
+    """只检查本条消息的顶层组件，不展开引用和转发。"""
+    return any(isinstance(seg, Record) for seg in segments or ())
 
-            if isinstance(seg, Record):
-                return True
-        except Exception:
-            pass
-        type_name = type(seg).__name__.lower()
-        if type_name == "record":
-            return True
-        # enum / 字符串 type 字段兜底（单测桩、跨版本）
-        t = getattr(seg, "type", None)
-        if t is not None:
-            name = getattr(t, "name", None)
-            text = str(name if name is not None else t).lower()
-            if "record" in text:
-                return True
-    return False
+
+def remember_voice_input(event: Any) -> None:
+    """只记录肯定信号；没有 Record 时仍允许适配器原始结构兜底。"""
+    try:
+        if message_has_record(event.get_messages()):
+            _set_event_extra(event, EXTRA_VOICE_INPUT, True)
+    except Exception:
+        # 唤醒阶段的过滤器不能因异常阻断宿主处理消息。
+        logger.debug("[MiMO TTS] 无法读取转写前的消息链，稍后尝试兜底识别")
+
+
+def _field(obj: Any, key: str) -> Any:
+    return obj.get(key) if isinstance(obj, Mapping) else getattr(obj, key, None)
+
+
+def _raw_voice_source(event: Any, raw: Any) -> str | None:
+    platform = event.get_platform_name()
+    if platform == "aiocqhttp":
+        segments = _field(raw, "message")
+        if isinstance(segments, (list, tuple)) and any(
+            _field(seg, "type") == "record" for seg in segments
+        ):
+            return "OneBot 原始消息"
+    elif platform in ("qq_official", "qq_official_webhook"):
+        attachments = _field(raw, "attachments")
+        if not isinstance(attachments, (list, tuple)):
+            return None
+        for item in attachments:
+            kind = str(_field(item, "content_type") or _field(item, "contentType") or "").lower()
+            name = str(_field(item, "filename") or _field(item, "name") or "").lower()
+            if kind.startswith(("image", "video")):
+                continue
+            if kind.startswith("voice") or name.endswith(_QQ_AUDIO_EXTS):
+                return "QQ 官方语音附件"
+    return None
+
+
+def voice_input_source(event: Any) -> str | None:
+    if _event_extra(event, EXTRA_VOICE_INPUT) is True:
+        return "STT 前事件标记"
+    try:
+        msg = getattr(event, "message_obj", None)
+        if message_has_record(getattr(msg, "message", None)):
+            return "当前消息链"
+        raw = getattr(msg, "raw_message", None)
+        if raw is not None:
+            return _raw_voice_source(event, raw)
+    except Exception:
+        logger.debug("[MiMO TTS] 无法识别平台消息结构，按文字处理")
+    return None
 
 
 def is_voice_input(event: Any) -> bool:
-    """用户消息是否为语音输入（含顶层 Record）。"""
-    if event is None:
-        return False
-    msg = getattr(event, "message_obj", None)
-    if msg is None:
-        return False
-    return message_has_record(getattr(msg, "message", None))
+    return voice_input_source(event) is not None
+
+
+def log_trigger(plugin, message: str) -> None:
+    logger.info("[MiMO TTS] %s", message)
+    plugin.plog.info("AutoTTS", message)
 
 
 def match_nl_voice_command(text: Any) -> str | None:
@@ -112,9 +148,11 @@ def match_nl_voice_command(text: Any) -> str | None:
 def _session_gates_ok(plugin, uid: str) -> bool:
     """全局 auto_tts + 会话 tts_enabled（与经典路径一致）。"""
     if not plugin.config.get("auto_tts", True):
+        log_trigger(plugin, "跳过自动语音：未开启自动朗读")
         return False
     settings = plugin._get_user_settings(uid)
     if not settings.get("tts_enabled", True):
+        log_trigger(plugin, "跳过自动语音：当前会话语音已关闭")
         return False
     return True
 
@@ -138,9 +176,14 @@ def should_auto_tts(plugin, event: Any, uid: str) -> bool:
     if smart:
         triggers = parse_adaptive_triggers(plugin.config.adaptive_triggers)
         # 仅 voice_input 影响自动出音；nl_voice 走独立监听器
-        if "voice_input" in triggers:
-            return is_voice_input(event)
-        # 只勾了 nl_voice 或全不勾：自动钩子不出音（不掷骰）
+        if "voice_input" not in triggers:
+            log_trigger(plugin, "智能模式：未勾选语音输入，跳过自动语音")
+            return False
+        source = voice_input_source(event)
+        if source:
+            log_trigger(plugin, f"输入类型：语音；识别来源：{source}；智能模式：命中语音输入")
+            return True
+        log_trigger(plugin, "输入类型：文字；智能模式：跳过自动语音，保留文字")
         return False
 
     # 经典路径：概率掷骰

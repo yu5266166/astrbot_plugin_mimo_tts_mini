@@ -15,6 +15,7 @@ from astrbot.api import logger
 from astrbot.api.event import AstrMessageEvent, MessageChain
 from astrbot.api.message_components import Plain, Record
 
+from ..core.adaptive_tts import log_trigger
 from ..core.stream_compat import (
     claim_voice_send,
     is_streaming_result,
@@ -65,8 +66,8 @@ async def send_tts_audio_background(
             chain_msg.chain.append(Record.fromFileSystem(str(audio_path)))
             await event.send(chain_msg)
     except Exception as e:
-        logger.warning("MiMO TTS（简化版）: background TTS failed: %s", e)
-        plugin.plog.error("TTS", f"后台合成失败: {e}")
+        logger.warning("[MiMO TTS] 后台合成或发送失败：%s", type(e).__name__)
+        plugin.plog.error("TTS", f"后台合成或发送失败: {type(e).__name__}")
 
 
 async def handle_auto_tts(plugin, event: AstrMessageEvent) -> None:
@@ -83,14 +84,6 @@ async def handle_auto_tts(plugin, event: AstrMessageEvent) -> None:
 
     # Step 1: 自适应决策（智能模式 / 概率）+ 前置过滤
     if not resolve_tts_active(plugin, event, uid):
-        logger.info(
-            "MiMO TTS（简化版）: auto TTS inactive, skip. (auto_tts=%s tts_enabled=%s "
-            "smart=%s probability=%s hook=decorate)",
-            plugin.config.get("auto_tts", True),
-            plugin._get_user_settings(uid).get("tts_enabled", True),
-            getattr(plugin.config, "smart_auto_tts_mode", False),
-            plugin.config.probability,
-        )
         return
 
     chain = result.chain if result and result.chain else None
@@ -104,25 +97,20 @@ async def handle_auto_tts(plugin, event: AstrMessageEvent) -> None:
             return
 
     if any(isinstance(comp, Record) for comp in chain):
-        logger.info("MiMO TTS（简化版）: chain already contains Record, skip auto TTS")
+        log_trigger(plugin, "跳过自动合成：回复中已有语音")
         return
 
     plain = extract_auto_tts_text(chain)
     if plugin._should_skip(plain):
-        logger.info(
-            "MiMO TTS（简化版）: skip auto TTS (len=%d outside [%s, %s] or skip pattern hit), "
-            "text=%r",
-            len(plain),
-            plugin.config.get("min_text_length"),
-            plugin.config.get("max_text_length"),
-            plain[:50],
-        )
         return
     if looks_like_hidden_prompt_or_reasoning(plain):
         logger.warning("MiMO TTS（简化版）: skip auto TTS (hidden prompt/reasoning)")
         return
 
-    if plain.startswith("/") or not claim_voice_send(event):
+    if plain.startswith("/"):
+        return
+    if not claim_voice_send(event):
+        log_trigger(plugin, "跳过重复回复：本事件已安排或发送语音")
         return
 
     polish_enabled = plugin._voice_polish_enabled(uid)
@@ -161,7 +149,7 @@ async def handle_auto_tts(plugin, event: AstrMessageEvent) -> None:
                 if audio_path:
                     result.chain.append(Record.fromFileSystem(str(audio_path)))
             except Exception as e:
-                result.chain.append(Plain(f"[TTS 合成失败: {e}]"))
+                logger.warning("[MiMO TTS] 自动合成失败，保留文字：%s", type(e).__name__)
 
             # 展示文字不外露 TTS 标签；display_polished 时替换为润色正文。
             if display_polished and tts_text != plain:
@@ -184,4 +172,4 @@ async def handle_auto_tts(plugin, event: AstrMessageEvent) -> None:
                 audio_comp = Record.fromFileSystem(str(audio_path))
                 result.chain = replace_auto_tts_text(chain, [audio_comp])
         except Exception as e:
-            result.chain.append(Plain(f"[TTS 合成失败: {e}]"))
+            logger.warning("[MiMO TTS] 自动合成失败，保留文字：%s", type(e).__name__)
