@@ -1,8 +1,20 @@
 name: astrbot_plugin_mimo_tts_mini
 display_name: MiMO TTS（简化版）
 author: unsuited_、黎漫漫
-version: v1.0.1
-desc: 使用 MiMO 朗读文本与对话回复，支持 9 个内置音色、20 种情感、语音润色与唱歌。可在语音工作台试听、调整参数和管理会话。
+version: v1.0.2
+desc: 使用 MiMO 朗读文本和对话回复，提供集群默认与 8 个命名音色、20 种情感、语音润色和唱歌模式。可在工作台试听、下载和管理会话。语音投递取决于平台适配器。
+category: media
+support_platforms:
+  - aiocqhttp
+  - qq_official
+  - qq_official_webhook
+  - telegram
+  - wecom
+  - wecom_ai_bot
+  - weixin_oc
+  - lark
+  - dingtalk
+  - kook
 icon: mdi-account-voice
 repo: https://github.com/yu5266166/astrbot_plugin_mimo_tts_mini
 entry: main

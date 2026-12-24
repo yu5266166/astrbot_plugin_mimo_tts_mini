@@ -6,95 +6,117 @@
 
 作者：[**unsuited_**](https://github.com/SteveBaka) · [**黎漫漫**](https://github.com/yu5266166)
 
-[![Version](https://img.shields.io/badge/version-v1.0.1-e96856?style=flat-square)](CHANGELOG.md) [![AstrBot](https://img.shields.io/badge/AstrBot-%3E%3D4.26.0-52646f?style=flat-square)](https://github.com/AstrBotDevs/AstrBot) [![QQ Group](https://img.shields.io/badge/QQ%E4%BA%A4%E6%B5%81%E7%BE%A4-1098066657-1b9b82?style=flat-square)](#交流与反馈)
+[![Version](https://img.shields.io/badge/version-v1.0.2-e96856?style=flat-square)](CHANGELOG.md) [![AstrBot](https://img.shields.io/badge/AstrBot-%3E%3D4.26.0-52646f?style=flat-square)](https://github.com/AstrBotDevs/AstrBot) [![QQ Group](https://img.shields.io/badge/QQ%E4%BA%A4%E6%B5%81%E7%BE%A4-1098066657-1b9b82?style=flat-square)](#交流与反馈)
 
-[功能亮点](#功能亮点) · [安装与配置](#安装与配置) · [常用指令](#常用指令) · [Web 管理界面](#web-管理界面) · [更新日志](CHANGELOG.md) · [交流与反馈](#交流与反馈)
+[快速开始](#快速开始) · [音色与情感](#音色与情感) · [指令速查](#指令速查) · [设置与会话](#设置与会话) · [支持平台](#支持平台) · [更新日志](CHANGELOG.md)
 
 </div>
 
-> 本插件基于原作者 unsuited_ 开发的 **MiMO TTS** 插件进行简化处理。为了方便日常使用，精简了部分功能与配置，并对管理界面进行了重新设计。感谢原作者的开发与贡献。
->
-> 原版仓库：[unsuited_ 的 MiMO TTS](https://github.com/SteveBaka/astrbot_plugin_mimo_tts)
+## 快速开始
 
-## 插件简介
+需要 **AstrBot 4.26.0 或更高版本**及有权使用 `mimo-v2.5-tts` 的 [MiMo 开放平台](https://mimo.mi.com/platform) API Key。工作台使用插件自带的 Vue 资源，但合成需要联网，可能产生接口费用。
 
-MiMO TTS（简化版）是一个 AstrBot 语音合成插件，保留日常朗读所需的核心能力：内置音色、情感控制、自动语音回复、LLM 语音润色、流式回复兼容以及唱歌模式。插件 ID 为 `astrbot_plugin_mimo_tts_mini`，版本为 `v1.0.1`。
+1. 若正在使用[原版 MiMO TTS](https://github.com/SteveBaka/astrbot_plugin_mimo_tts)，请先停用，避免重复响应。简化版使用独立的配置和数据目录，不自动迁移原版数据。
+2. 在 AstrBot 插件管理中上传本地 ZIP，或将文件解压到 `data/plugins/astrbot_plugin_mimo_tts_mini/`，确认 `main.py` 和 `metadata.yaml` 直接位于该目录下，再加载插件。
+3. 打开插件配置，或进入「语音工作台 → 插件设置 → 接口接入」，填写密钥并保存。默认接口地址为 `https://api.xiaomimimo.com/v1`。工作台不回显密钥，留空保留已有密钥；更换已配置的接口地址时需重新输入对应密钥。
+4. 在工作台选择音色，输入一句话试听，或在聊天中发送 `/mimo_say 你好，今天过得怎么样？`。只想手动使用时，请关闭「自动朗读回复」。
 
-## 功能亮点
+> 工作台可试听、下载音频，也可管理会话和查看插件日志。试听使用页面上的参数，不会改写聊天会话。若试听成功而聊天收不到语音，请检查适配器及音频格式。
 
-1. MiMO 普通语音合成，提供 9 个内置音色。
-2. 支持 20 种情感、自动情感识别、语速、音高、方言、音量、呼吸、重音、笑声和停顿控制。
-3. 支持自动朗读、文字同步或异步发送、流式回复兼容及失败回退。
-4. 支持普通语音润色和唱歌歌词润色，可配置风格库与自然语言触发。
-5. 提供本地 Vue 语音工作台，包含合成、设置、会话、日志和关于五个页面。
+## 音色与情感
 
-## 安装与配置
+[MiMo V2.5 语音合成文档](https://mimo.mi.com/platform/docs/zh-CN/usage-guide/speech-synthesis-v2.5)中的 **9 个选项**由一个集群默认项和 8 个命名音色组成，并非 9 个独立音色。
 
-1. 将 `astrbot_plugin_mimo_tts_mini` 目录放入 AstrBot 的 `data/plugins` 目录，或通过插件管理器安装。
-2. 在 AstrBot 插件配置中填写 MiMO API Key、接口地址和模型。
-3. 也可以打开插件的 Web 管理界面，在「插件设置」页面完成配置。
-4. 简化版使用独立的配置和数据目录，不会修改或迁移原版 MiMO TTS 的数据。
-5. 简化版与原版默认使用相近的指令和自动回复入口。使用前请先停用原版，避免指令或自动朗读重复触发。
+| 选择 | 音色 ID | 说明 |
+| --- | --- | --- |
+| 跟随集群 | `mimo_default` | 中国集群默认冰糖，其他集群默认 Mia |
+| 中文 | `冰糖`、`茉莉`、`苏打`、`白桦` | 前两项女声，后两项男声 |
+| 英文 | `Mia`、`Chloe`、`Milo`、`Dean` | 前两项女声，后两项男声 |
 
-## 常用指令
+设置页以中文显示 20 种情感，指令仍使用英文标识。自动朗读和工作台普通试听可按文本识别情感；手动朗读要显式识别时可加 `-emotion auto`。选「关闭」跳过情感识别与指定，不会关闭语速、音高、风格提示等其他控制。情感和语音参数通过提示引导模型，实际听感可能有差异。
 
-`/mimo_say`、`/sing`、`/ttsinfo` 默认可直接使用。其余下列指令需要 AstrBot 管理员权限。
+| 情感 | 标识 | 情感 | 标识 |
+| --- | --- | --- | --- |
+| 开心 | `happy` | 害怕 | `fearful` |
+| 悲伤 | `sad` | 厌恶 | `disgusted` |
+| 生气 | `angry` | 讽刺 | `sarcastic` |
+| 中性 | `neutral` | 怀旧 | `nostalgic` |
+| 耳语 | `whisper` | 俏皮 | `playful` |
+| 惊讶 | `surprised` | 平静 | `calm` |
+| 兴奋 | `excited` | 焦虑 | `anxious` |
+| 温柔 | `gentle` | 自豪 | `proud` |
+| 严肃 | `serious` | 柔情 | `tender` |
+| 浪漫 | `romantic` | 慵懒 | `lazy` |
 
-| 指令 | 说明 |
+## 指令速查
+
+下例使用 `/` 作为指令前缀，请按 AstrBot 实际配置调整。以下三条指令默认不要求管理员权限：
+
+| 指令 | 用途 |
 | --- | --- |
-| `/mimo_say <文本>` | 立即合成一条语音 |
-| `/sing <歌词>` | 以唱歌模式合成歌词 |
-| `/ttsinfo` | 查看插件信息 |
-| `/ttsraw <文本>` | 无情感提示的基础合成 |
-| `/singstyle list`、`/singstyle set <组名>` | 查看或切换唱歌风格组 |
-| `/voice [音色ID]` | 查看或切换当前会话音色 |
-| `/voices` | 查看内置音色 |
-| `/emotion <情感名\|auto\|off>` | 设置情感或自动识别 |
-| `/speed <0.5~2.0>` | 设置语速 |
-| `/pitch <-12~+12>` | 设置音高 |
-| `/tts_on`、`/tts_off` | 开启或关闭当前会话自动朗读 |
-| `/text <on\|off>` | 设置是否同步发送文字 |
-| `/ttsformat <mp3\|wav\|ogg>` | 设置输出音频格式 |
-| `/ttsconfig` | 查看当前会话配置 |
-| `/tts_restore` | 恢复当前会话的插件默认设置 |
-| `/tts_help` | 查看帮助 |
+| `/mimo_say <文本>` | 即时朗读。可临时指定 `-voice`、`-emotion`、`-speed`、`-pitch`、`-breath`、`-stress`、`-dialect`、`-volume` |
+| `/sing <歌词>` | 单次演唱。可在歌词前写 `-冰糖` 等音色、`-s 组名`、`-p "风格描述"` 或 `(风格)` |
+| `/ttsinfo` | 查看版本和功能摘要 |
 
-## Web 管理界面
+```text
+/mimo_say 晚上好，记得早点休息。 -voice 茉莉 -emotion gentle -speed 0.9
+/sing -s 小雪 -p "轻快地唱" <你的歌词>
+```
 
-插件页默认进入「语音合成」，支持文本编辑、音色选择、普通朗读和唱歌切换、情感与语音参数调整、试听和下载。其他页面用于管理插件配置、会话覆盖、运行日志和项目信息。页面使用本地 Vue 资源，不额外引入大型前端框架，并适配桌面、平板和手机屏幕。
+**管理员指令**（会话设置只针对当前对话）：
 
-## 使用说明与注意事项
+| 指令 | 用途 |
+| --- | --- |
+| `/voices`、`/voice [音色ID]` | 列出、查看或切换音色，`/voice mimo_default` 改为跟随集群 |
+| `/emotions`、`/emotion <英文标识或 auto 或 off>` | 列出或指定情感；`auto` 自动识别，`off` 关闭 |
+| `/speed <0.5~2.0>`、`/pitch <-12~12>` | 调整语速和音高，音高取整数 |
+| `/breath`、`/stress`、`/laughter`、`/pause` | 分别控制呼吸、重音、笑声、停顿；参数为 `on` 或 `off` |
+| `/dialect <方言名>`、`/volume <轻声或正常或大声>` | 指定方言或音量，传 `off` 清除对应提示 |
+| `/tts_on`、`/tts_off`、`/text <on或off>` | 开关本会话的自动朗读，或设置是否保留文字 |
+| `/ttsformat <格式>` | 设置 `wav`、`mp3` 或 `ogg`。指令还接受 `pcm`，设置页不提供此选项；收到裸 PCM 时会封装为 WAV，不保证输出裸 PCM |
+| `/singstyle show`、`/singstyle list` | 查看当前风格或列出风格库 |
+| `/singstyle set <组名>`、`/singstyle reset` | 选择或重置本会话唱歌风格 |
+| `/ttsraw <文本>` | 直接合成，仍沿用会话参数。仅本次不指定情感可用 `/mimo_say 文本 -emotion off` |
+| `/ttsconfig`、`/tts_restore`、`/tts_help` | 查看配置、恢复当前会话的默认设置、查看帮助 |
 
-- `min_text_length` 和 `max_text_length` 只控制自动朗读；超过上限时保留文字并跳过自动合成。
-- API Key 不会回显到 Web 页面。设置页留空保存时，不会覆盖已有密钥。
-- 每条回复最多自动合成一条语音。已有会话可用 `/tts_restore` 恢复为当前默认参数。
-- 真实语音合成依赖有效的 MiMO API 授权环境；本地开发验证使用模拟服务，不消耗 API 额度。
+## 设置与会话
 
-## 常见问题
+| 分组 | 使用建议 |
+| --- | --- |
+| 01 · 接口接入 | 填写密钥；仅在确认服务地址可信时修改 Base URL |
+| 02 · 默认音色 | 设置新会话的起始音色。已保存的会话可单独编辑，或用 `/tts_restore` 重置全部会话设置 |
+| 03 · 情感与语音参数 | 默认自动识别、语速 1.0、音高 0；风格示例、呼吸、重音、笑声、停顿默认关闭 |
+| 04 · 自动朗读与输出 | 默认启用经典模式，触发概率 80%，保留文字，输出 `wav`。自动朗读默认范围为 5 至 500 字，超出范围保留文字，不分段合成 |
+| 05 · 朗读润色 | 默认关闭。开启后调用语言模型添加语气标签。模型留空使用当前对话模型，提示词保留 `{text}` |
+| 06 · 唱歌与风格 | 风格库为 JSON 数组，最多 20 组。演唱润色和自然语言唱歌默认关闭。演唱模板保留 `{style}` 和 `{text}` |
+| 07 · 高级设置与日志 | 请求默认超时 60 秒，失败重试 2 次。工作台日志默认关闭，开启后按 7 天滚动清理 |
 
-### 为什么工作台提示 API Key 未配置？
+### 为什么没有自动朗读？
 
-请在 AstrBot 插件配置或工作台「插件设置」中填写 API Key。更换接口地址时需要同时确认对应的密钥。
+- 先检查全局 `auto_tts` 和会话 `/tts_on`，再检查回复长度、触发概率及消息中是否已有语音。`min_text_length` 和 `max_text_length` 不限制手动指令；工作台单次输入上限为 5000 字。
+- **智能模式**不看概率。需在「触发条件」勾选「语音输入」，且适配器能将输入识别为语音。仅勾选「自然语言朗读」不会触发自动回复朗读。
+- **自然语言朗读**是独立入口，不要求开启智能模式。勾选后，唤醒消息匹配朗读句式时会直接合成指定内容。自然语言唱歌另有开关，默认冷却 30 秒，工具兜底需对话模型支持工具调用。
 
-### 为什么自动朗读没有发送语音？
+### 文字、流式和润色如何配合？
 
-检查全局 `auto_tts`、当前会话的 `/tts_on` 状态、触发概率和文本长度限制。流式回复会由兼容钩子统一处理，避免重复合成。
+非流式回复默认等合成完成后一起发送。保留文字并开启「先发文字，后补语音」可先看到回复；若还要显示润色后的文字，则需先等润色完成。流式回复兼容用于给已输出的文字补发语音，不能撤回已送出的文字。另一个「流式请求 MiMO」开关仅影响普通朗读的音频请求，默认关闭，失败时尝试非流式请求。
 
-### 简化版可以和原版同时启用吗？
+朗读和演唱润色可能增加调用、费用及等待时间。演唱润色生成指导描述，不直接改写歌词；模型留空时依次尝试朗读润色模型和当前对话模型。风格组可覆盖本次语速和音高，显式指定的音色优先于组内音色。「仅收集标签」不会把风格标签写入歌词；关闭标签收集也不会关闭风格描述或演唱润色。
 
-不建议。两个插件可能同时注册指令和自动朗读钩子，请先停用原版 MiMO TTS。
+## 支持平台
+
+插件元数据声明 **媒体（`media`）** 分类和下列 10 个平台标识。能否投递语音、支持哪些格式取决于适配器与平台限制，未逐个平台实机验证。
+
+| 平台 | 适配器标识 |
+| --- | --- |
+| QQ / OneBot、QQ 官方机器人及 Webhook | `aiocqhttp`、`qq_official`、`qq_official_webhook` |
+| Telegram | `telegram` |
+| 企业微信、企业微信智能机器人 | `wecom`、`wecom_ai_bot` |
+| 微信 | `weixin_oc` |
+| 飞书、钉钉、KOOK | `lark`、`dingtalk`、`kook` |
 
 ## 交流与反馈
 
-QQ 交流群：**1098066657**
+QQ 交流群：**1098066657** · [反馈问题](https://github.com/yu5266166/astrbot_plugin_mimo_tts_mini/issues) · [更新日志](CHANGELOG.md)
 
-- 简化版仓库：[astrbot_plugin_mimo_tts_mini](https://github.com/yu5266166/astrbot_plugin_mimo_tts_mini)
-- 原版仓库：[MiMO TTS](https://github.com/SteveBaka/astrbot_plugin_mimo_tts)
-
-## 更新日志
-
-**v1.0.1** 是简化版的起始版本，基于原版 v2.4.7 精简配置并重做语音工作台。详见 [CHANGELOG.md](CHANGELOG.md)。
-
-## 开源协议
-
-本项目保留 MIT 协议及原作者版权声明，详见 [LICENSE](LICENSE)。
+本插件基于 unsuited_ 的 [MiMO TTS v2.4.7](https://github.com/SteveBaka/astrbot_plugin_mimo_tts) 简化，保留朗读、情感控制、自动回复、润色与唱歌，重新设计了工作台。简化版不提供分段、导演模式、声音克隆或声音设计。感谢原作者，项目沿用 [MIT 协议](LICENSE)。

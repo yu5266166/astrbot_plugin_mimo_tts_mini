@@ -71,7 +71,19 @@ input[role=switch]:checked:before {transform:translateX(14px)}
 .actions {position:sticky;bottom:0;background:var(--paper);border-top:1px solid var(--line);border-radius:0 0 8px 8px;gap:18px;padding:15px 26px;flex-wrap:wrap;z-index:1}
 audio {width:min(420px,50%);height:40px}
 details+details,article {border-top:1px solid var(--line)}
-summary {font-size:16px;font-weight:650}
+summary {font-size:16px;font-weight:650;line-height:1.6}
+summary::marker {color:var(--accent)}
+summary small {display:inline-block;margin-left:12px;font-weight:400}
+details[open] summary {color:var(--accent);padding-bottom:12px;border-bottom:1px solid var(--line)}
+.cluster {display:block;margin-top:12px}
+.setting.wide {grid-template-columns:minmax(0,1fr);gap:10px}
+.setting.wide textarea {line-height:1.7;min-height:12em;resize:vertical;padding:12px;background:var(--soft)}
+.setting.changed>div:first-child>label {color:var(--accent)}
+.setting .baseline {display:inline-block;background:var(--soft);padding:2px 7px;border-radius:5px;font-size:12px}
+.setting>div {overflow-wrap:anywhere}
+.choices label {min-height:34px}
+.choices input {width:17px;height:17px;flex:none}
+summary:focus-visible {outline:2px solid var(--accent);outline-offset:4px}
 .setting {display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:center;margin:20px 0 0}
 .setting>input[role=switch] {justify-self:end}
 .setting small {margin-top:4px;white-space:pre-line}
@@ -90,6 +102,11 @@ article .row button {flex:none}
   section,details {padding:18px}.workspace {grid-template-columns:1.2fr 1fr}.wave{display:none}
 }
 @media(max-width:760px){
+  summary small {display:block;margin:3px 0 0 18px}
+  .setting {margin-top:16px}.setting select,.setting textarea,.setting>input:not([role=switch]) {font-size:16px;min-height:44px}
+  .choices {align-items:flex-start;flex-direction:column}
+  form:has(details) .actions {gap:8px;padding:12px 14px calc(12px + env(safe-area-inset-bottom))}
+  form:has(details) .actions span {font-size:12px}
   .bar {display:block}.brand {font-size:18px;margin:3px 0 8px}nav {justify-content:space-between;gap:0}
   nav a {font-size:12px;flex-direction:column;justify-content:center;gap:2px;height:54px}nav b {position:absolute;right:-6px}
   .workspace,.setting {grid-template-columns:1fr}.setting {gap:8px}.setting:has(input[role=switch]){grid-template-columns:1fr auto}

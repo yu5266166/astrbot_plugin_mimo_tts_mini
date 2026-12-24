@@ -45,7 +45,7 @@ MIMO_VOICE_LIST: list[dict[str, str]] = [
         "id": "mimo_default",
         "name": "MiMo-默认",
         "gender": "因集群而异",
-        "style": "中国集群默认冰糖",
+        "style": "中国集群默认冰糖，其他集群默认 Mia",
     },
     {"id": "冰糖", "name": "冰糖", "gender": "女", "style": "中文"},
     {"id": "茉莉", "name": "茉莉", "gender": "女", "style": "中文"},

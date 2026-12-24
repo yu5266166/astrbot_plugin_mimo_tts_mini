@@ -1,25 +1,25 @@
 {
   "api_settings": {
-    "description": "01 · API 接入",
+    "description": "01 · 接口接入",
     "type": "object",
     "items": {
       "api_key": {
         "type": "string",
         "description": "MiMO API Key",
-        "hint": "在 MiMO 开放平台获取。工作台留空时保留已保存的密钥。",
+        "hint": "在 MiMo 开放平台获取。工作台不回显密钥，留空保存会保留原密钥。",
         "default": "",
         "secret": true
       },
       "api_base_url": {
         "type": "string",
-        "description": "API Base URL",
-        "hint": "默认 https://api.xiaomimimo.com/v1",
+        "description": "接口地址（Base URL）",
+        "hint": "默认 https://api.xiaomimimo.com/v1。工作台更换地址时，请同时填写对应的密钥。",
         "default": "https://api.xiaomimimo.com/v1"
       },
       "model": {
         "type": "string",
-        "description": "默认模型名称",
-        "hint": "当前仅支持 mimo-v2.5-tts",
+        "description": "语音合成模型",
+        "hint": "当前仅支持 mimo-v2.5-tts。",
         "default": "mimo-v2.5-tts",
         "options": [
           "mimo-v2.5-tts"
@@ -34,10 +34,21 @@
       "default_voice": {
         "type": "string",
         "description": "默认音色",
-        "hint": "用于新会话；已有会话可单独更换或恢复默认。",
+        "hint": "跟随集群：中国集群默认冰糖，其他集群默认 Mia。已有会话可用 /tts_restore 重置全部会话设置。",
         "default": "mimo_default",
         "options": [
           "mimo_default",
+          "冰糖",
+          "茉莉",
+          "苏打",
+          "白桦",
+          "Mia",
+          "Chloe",
+          "Milo",
+          "Dean"
+        ],
+        "labels": [
+          "跟随集群",
           "冰糖",
           "茉莉",
           "苏打",
@@ -51,19 +62,13 @@
     }
   },
   "tts_parameters": {
-    "description": "03 · 语音参数",
+    "description": "03 · 情感与语音参数",
     "type": "object",
     "items": {
-      "tts_example_inject": {
-        "type": "bool",
-        "description": "普通 TTS 风格示例注入",
-        "hint": "按情感匹配内置风格例句，辅助控制朗读语气。",
-        "default": false
-      },
       "emotion_override": {
         "type": "string",
         "description": "默认情感覆盖",
-        "hint": "留空自动识别；选择特定情感后优先采用该设置。",
+        "hint": "默认自动识别。选择具体情感可固定语气；关闭则不自动识别或指定情感，不影响其他语音参数。",
         "default": "",
         "options": [
           "",
@@ -86,13 +91,38 @@
           "anxious",
           "proud",
           "tender",
-          "lazy"
+          "lazy",
+          "off"
+        ],
+        "labels": [
+          "自动识别",
+          "开心",
+          "悲伤",
+          "生气",
+          "中性",
+          "耳语",
+          "惊讶",
+          "兴奋",
+          "温柔",
+          "严肃",
+          "浪漫",
+          "害怕",
+          "厌恶",
+          "讽刺",
+          "怀旧",
+          "俏皮",
+          "平静",
+          "焦虑",
+          "自豪",
+          "柔情",
+          "慵懒",
+          "关闭"
         ]
       },
       "default_speed": {
         "type": "float",
         "description": "默认语速",
-        "hint": "0.5~2.0，1.0 为正常语速",
+        "hint": "0.5–2.0，1.0 为正常语速。数值越大，语速越快。",
         "default": 1,
         "slider": {
           "min": 0.5,
@@ -103,7 +133,7 @@
       "default_pitch": {
         "type": "int",
         "description": "默认音高",
-        "hint": "-12~+12，0 为原始音高",
+        "hint": "范围 −12 至 +12，0 为原始音高。负值偏低，正值偏高。",
         "default": 0,
         "slider": {
           "min": -12,
@@ -114,43 +144,77 @@
       "style_hint": {
         "type": "string",
         "description": "全局风格提示",
-        "hint": "如：温柔甜美（嵌入 prompt）控制声音风格",
+        "hint": "可选。例如「用温柔、舒缓的语气朗读」。留空不追加风格要求。",
         "default": ""
+      },
+      "tts_example_inject": {
+        "type": "bool",
+        "description": "加入朗读风格示例",
+        "hint": "根据情感匹配内置例句，帮助模型把握语气。默认关闭。",
+        "default": false
       },
       "breath_enabled": {
         "type": "bool",
-        "description": "呼吸声",
-        "hint": "启用自然呼吸声，增强真实感",
+        "description": "自然呼吸",
+        "hint": "提示模型在合适的位置加入呼吸声。",
         "default": false
       },
       "stress_enabled": {
         "type": "bool",
-        "description": "重音模式",
-        "hint": "强调重音节奏，适合播音/朗读",
+        "description": "突出重音",
+        "hint": "提示模型强调重点词语，适合播报或朗诵。",
         "default": false
       },
       "laughter_enabled": {
         "type": "bool",
-        "description": "笑声",
-        "hint": "允许自然笑声融入语音",
+        "description": "自然笑声",
+        "hint": "允许模型在语气合适时加入笑声。",
         "default": false
       },
       "pause_enabled": {
         "type": "bool",
-        "description": "停顿模式",
-        "hint": "增加句间停顿，适合有感情的朗读",
+        "description": "句间停顿",
+        "hint": "提示模型在句子之间留出更明显的停顿。",
         "default": false
       }
     }
   },
   "output_settings": {
-    "description": "04 · 回复与输出",
+    "description": "04 · 自动朗读与输出",
     "type": "object",
     "items": {
+      "auto_tts": {
+        "type": "bool",
+        "description": "自动朗读回复",
+        "hint": "默认开启。当前会话也需开启自动朗读；不影响手动合成指令。",
+        "default": true
+      },
+      "smart_auto_tts_mode": {
+        "type": "bool",
+        "description": "智能模式",
+        "hint": "开启后不再按概率触发。请同时勾选「语音输入」，否则不会自动朗读回复。",
+        "default": false
+      },
+      "adaptive_triggers": {
+        "type": "list",
+        "description": "触发条件（可多选）",
+        "hint": "语音输入：智能模式下只朗读对语音消息的回复。自然语言朗读：可独立开启，匹配「朗读…」等请求后直接合成。",
+        "options": [
+          "voice_input",
+          "nl_voice"
+        ],
+        "labels": [
+          "语音输入（智能模式）",
+          "自然语言朗读（独立触发）"
+        ],
+        "default": [
+          "voice_input"
+        ]
+      },
       "probability": {
         "type": "float",
-        "description": "自动 TTS 触发概率",
-        "hint": "经典模式下每条回复的触发概率，0 为关闭，1 为每次触发。",
+        "description": "经典模式触发概率",
+        "hint": "默认 0.8（80%）。0 不触发，1 对每条符合条件的回复尝试朗读。智能模式忽略此项。",
         "default": 0.8,
         "slider": {
           "min": 0,
@@ -158,84 +222,10 @@
           "step": 0.1
         }
       },
-      "auto_tts": {
-        "type": "bool",
-        "description": "自动 TTS",
-        "hint": "拦截 LLM 回复生成语音",
-        "default": true
-      },
-      "smart_auto_tts_mode": {
-        "type": "bool",
-        "description": "智能自适应模式",
-        "hint": "开启后按语音输入触发，不再使用经典模式概率。",
-        "default": false
-      },
-      "adaptive_triggers": {
-        "type": "list",
-        "description": "智能触发条件（可多选）",
-        "hint": "voice_input：智能模式下语音输入触发。nl_voice：允许自然语言要求朗读。",
-        "options": [
-          "voice_input",
-          "nl_voice"
-        ],
-        "labels": [
-          "语音输入（需开智能模式；用户发语音→强制出音，纯文字不出）",
-          "自然语言朗读（「用语音说/朗读/念…」→ 直接合成，不进 LLM）"
-        ],
-        "default": [
-          "voice_input"
-        ]
-      },
-      "send_text_with_tts": {
-        "type": "bool",
-        "description": "TTS 输出时同步发送文字",
-        "hint": "开启时保留原文本并附加语音；关闭时尽量只发送语音",
-        "default": true
-      },
-      "send_text_async": {
-        "type": "bool",
-        "description": "文字异步发送（先发文字后补语音）",
-        "hint": "开启时文字立即发送，语音后台合成后追加；关闭时等待语音合成完成后一起发送。AstrBot 流式输出开启时文字由平台直播，本开关不再重复发文字",
-        "default": false
-      },
-      "stream_llm_tts_compat": {
-        "type": "bool",
-        "description": "流式输出自动 TTS 兼容",
-        "hint": "平台流式发送文字后，为完整回复补发一条语音。",
-        "default": true
-      },
-      "tts_stream_synthesis": {
-        "type": "bool",
-        "description": "MiMO TTS API 流式合成（实验）",
-        "hint": "普通朗读可尝试流式请求，失败时自动回退。",
-        "default": false
-      },
-      "stream_tts_timeout": {
-        "type": "int",
-        "description": "流式合成超时（秒）",
-        "hint": "MiMO API 流式合成总超时；超时或解析失败自动降级非流式。最小 5",
-        "default": 60,
-        "slider": {
-          "min": 5,
-          "max": 300,
-          "step": 1
-        }
-      },
-      "audio_format": {
-        "type": "string",
-        "description": "音频输出格式",
-        "hint": "wav（推荐）/ mp3 / ogg",
-        "default": "wav",
-        "options": [
-          "wav",
-          "mp3",
-          "ogg"
-        ]
-      },
       "min_text_length": {
         "type": "int",
-        "description": "最小文本长度",
-        "hint": "低于此字数不触发自动 TTS",
+        "description": "自动朗读最少字数",
+        "hint": "默认 5。低于此值只保留文字，不限制手动合成。",
         "default": 5,
         "slider": {
           "min": 0,
@@ -245,95 +235,146 @@
       },
       "max_text_length": {
         "type": "int",
-        "description": "最大文本长度",
-        "hint": "超过上限时跳过自动朗读，保留完整文字。必须大于最小字数。",
+        "description": "自动朗读最多字数",
+        "hint": "默认 500，须大于最少字数。超出时保留完整文字，跳过自动朗读。",
         "default": 500,
         "slider": {
           "min": 1,
           "max": 5000,
           "step": 1
         }
+      },
+      "send_text_with_tts": {
+        "type": "bool",
+        "description": "保留回复文字",
+        "hint": "默认同时发送文字和语音。关闭后，非流式回复合成成功时尽量只发语音。",
+        "default": true
+      },
+      "send_text_async": {
+        "type": "bool",
+        "description": "先发文字，后补语音",
+        "hint": "保留文字时可用。默认等待合成后一起发送；已流式发出的文字不会重发。",
+        "default": false
+      },
+      "audio_format": {
+        "type": "string",
+        "description": "音频输出格式",
+        "hint": "默认 wav，也可选 mp3 或 ogg。请按平台适配器支持的格式选择。",
+        "default": "wav",
+        "options": [
+          "wav",
+          "mp3",
+          "ogg"
+        ]
+      },
+      "stream_llm_tts_compat": {
+        "type": "bool",
+        "description": "为流式回复补发语音",
+        "hint": "默认开启。平台流式输出文字后，尝试为完整回复补发一条语音。",
+        "default": true
+      },
+      "tts_stream_synthesis": {
+        "type": "bool",
+        "description": "流式请求 MiMO（实验）",
+        "hint": "普通朗读可尝试流式获取音频，失败时回退到非流式请求。与聊天文字流式输出无关。",
+        "default": false
+      },
+      "stream_tts_timeout": {
+        "type": "int",
+        "description": "流式合成超时（秒）",
+        "hint": "默认 60 秒，最少 5 秒。仅用于 MiMO 流式合成。",
+        "default": 60,
+        "slider": {
+          "min": 5,
+          "max": 300,
+          "step": 1
+        }
       }
     }
   },
   "voice_polish": {
-    "description": "05 · 语音润色",
+    "description": "05 · 朗读润色",
     "type": "object",
     "items": {
       "enable_voice_polish": {
         "type": "bool",
-        "description": "启用 LLM 音色润色",
-        "hint": "TTS 前调用 LLM 注入 MiMO 音频标签，提升表现力。会产生额外 LLM 调用",
+        "description": "启用朗读润色",
+        "hint": "合成前额外调用一次语言模型，为原文添加语气和停顿标签。默认关闭。",
         "default": false
       },
       "display_polished_text": {
         "type": "bool",
-        "description": "展示文字用润色后文本",
-        "hint": "开启后展示文字与语音内容一致（用润色后文本），兜底小模型不遵守「保持原文不变」导致的文声割裂。代价：文字需等待一次润色 LLM 调用；对文字异步发送同样生效（文字稍慢但一致）",
+        "description": "显示润色后的文字",
+        "hint": "启用朗读润色并保留文字时使用。即使先发文字，也要等润色完成；已流式发出的文字不会被改写。",
         "default": false
       },
       "polish_llm_provider": {
         "type": "string",
-        "description": "润色 LLM Provider",
-        "hint": "留空则使用当前对话模型。建议选择轻量快速的模型以减少延迟",
+        "description": "朗读润色模型",
+        "hint": "留空使用当前对话模型。工作台请填写 AstrBot 提供商 ID，而非模型名称。",
         "default": "",
         "_special": "select_provider"
       },
       "polish_prompt": {
         "type": "text",
-        "description": "润色提示词",
-        "hint": "保留 {text} 占位符，润色失败时使用原文。",
+        "description": "朗读润色提示词",
+        "hint": "保留 {text} 作为原文占位符。要求模型只调整标签，不改写正文。",
         "default": "你是一个专业的语音润色专家。请在以下文本中适当添加 MiMO TTS 音频标签，让播报声情并茂。\n规则：\n1. 整体气质用开头风格标签表达，如 (活泼)、(温柔)、(俏皮)、(严肃) 等，只加 1 个，须贴合文本情绪\n2. 在语气起伏处插入 1-3 个音频标签，优先选有感染力的：[轻笑]、[笑]、[叹气]、[深呼吸]、[气声]、[撒娇]、[激动]、[震惊]，句间节奏用 [停顿]；避免整段只有功能性标签\n3. 标签与文本情感一致、宁缺毋滥：没有自然的情绪起伏时不强行添加\n4. 严格保持原文内容一字不变，只增删标签；禁止改写、缩写、扩写、替换任何词语或标点\n5. 输出必须是纯文本：禁止任何 Markdown 格式符号（**加粗**、*斜体*、# 标题、` 代码`、> 引用等），只输出纯文字\n6. 不要添加任何解释、代码围栏或思考过程，第一行即润色结果\n\n原文：{text}"
       }
     }
   },
   "sing_settings": {
-    "description": "06 · 唱歌设置",
+    "description": "06 · 唱歌与风格",
     "type": "object",
     "items": {
+      "sing_voice": {
+        "type": "string",
+        "description": "唱歌默认音色",
+        "hint": "会话使用默认音色时生效。可填内置音色 ID 或绑定音色的风格组名，留空跟随会话。工作台以所选音色为准。",
+        "default": ""
+      },
       "sing_styles": {
         "type": "text",
         "description": "唱歌风格库（JSON）",
-        "hint": "JSON 数组，最多 20 组。每组填写 name，可选 style、tags、style_tags、voice、speed 和 pitch。",
+        "hint": "最多 20 组，使用 JSON 数组，每组使用唯一的 name。可参照示例设置风格、音色、语速和音高。",
         "obvious_hint": true,
         "editor_mode": true,
         "editor_language": "json",
         "default": "[\n  {\n    \"name\": \"小雪\",\n    \"style\": \"声音清澈，温柔甜美\",\n    \"tags\": \"轻笑\",\n    \"voice\": \"茉莉\",\n    \"speed\": 1.5,\n    \"pitch\": 1\n  },\n  {\n    \"name\": \"小花\",\n    \"style\": \"温柔甜美的可爱风格\",\n    \"tags\": \"可爱\",\n    \"style_tags\": \"可爱\",\n    \"voice\": \"冰糖\",\n    \"speed\": 1.1,\n    \"pitch\": 1\n  }\n]"
       },
-      "sing_voice": {
-        "type": "string",
-        "description": "唱歌模式默认音色",
-        "hint": "填写内置音色或风格组名；留空时跟随会话音色。",
-        "default": ""
-      },
-      "sing_lyrics_polish": {
-        "type": "bool",
-        "description": "唱歌歌词 LLM 润色",
-        "hint": "唱歌前调用 LLM 为歌词注入演唱音频标签（如 [气声] [变调]）。会产生额外 LLM 调用；关闭时零影响",
-        "default": false
-      },
-      "sing_polish_llm_provider": {
-        "type": "string",
-        "description": "唱歌润色 LLM Provider",
-        "hint": "留空则回退「润色 LLM Provider」，仍为空则使用当前对话模型。建议选择轻量快速的模型以减少延迟",
-        "default": "",
-        "_special": "select_provider"
-      },
       "sing_style_source": {
         "type": "string",
-        "description": "风格注入源",
-        "hint": "prompt=user 自然语言描述（默认，官方唱歌风格通道，实测正常唱歌）；tag=风格标签收集（已收窄：实测唱歌模式不识别 (唱歌 词…) 任何组合——多词朗读、分括号杂音，现仅收集不注入，效果同 off）；off=仅 (唱歌)",
+        "description": "演唱风格标签处理",
+        "hint": "默认使用自然语言提示。仅收集时不把风格标签写入歌词；关闭收集仍会使用风格描述和已开启的演唱润色。",
         "default": "prompt",
         "options": [
           "prompt",
           "tag",
           "off"
+        ],
+        "labels": [
+          "自然语言提示",
+          "仅收集标签",
+          "关闭标签收集"
         ]
+      },
+      "sing_lyrics_polish": {
+        "type": "bool",
+        "description": "启用演唱润色",
+        "hint": "调用语言模型生成演唱指导，不改写歌词。「仅收集标签」时还可能额外筛选标签。",
+        "default": false
+      },
+      "sing_polish_llm_provider": {
+        "type": "string",
+        "description": "演唱润色模型",
+        "hint": "留空先沿用朗读润色模型，再回退到当前对话模型。工作台请填写提供商 ID。",
+        "default": "",
+        "_special": "select_provider"
       },
       "sing_polish_timeout": {
         "type": "int",
-        "description": "润色 LLM 超时（秒）",
-        "hint": "LLM 润色超过该秒数直接放弃本次润色（降级为不润色直接唱），避免卡住唱歌等待。0=不限制",
+        "description": "演唱润色超时（秒）",
+        "hint": "默认 20 秒。超时跳过本次润色，设为 0 不限制等待时间。",
         "default": 20,
         "slider": {
           "min": 0,
@@ -343,8 +384,8 @@
       },
       "sing_polish_cache_ttl": {
         "type": "int",
-        "description": "润色结果缓存（秒）",
-        "hint": "相同歌词+相同风格在有效期内直接复用上次润色结果，重复唱歌零延迟。0=关闭缓存",
+        "description": "演唱润色缓存（秒）",
+        "hint": "默认 600 秒。相同条件下可复用润色结果，设为 0 关闭缓存。",
         "default": 600,
         "slider": {
           "min": 0,
@@ -352,28 +393,28 @@
           "step": 1
         }
       },
+      "sing_direct_prompt": {
+        "type": "text",
+        "description": "演唱指导提示词",
+        "hint": "启用演唱润色时使用。保留 {style} 和 {text}，只输出演唱描述。",
+        "default": "你是一个专业的演唱指导。请根据【歌词】与【风格】，用一句 60 字以内的演唱描述，指导如何唱出理想效果。\n要求：\n1. 用\"像……一样\"的画面比喻点明整体气质（如\"像晨露一样清透\"），再给出明快/轻柔/活泼等语调基调，结尾带节奏或音高走向（如\"语速略快，句尾上扬\"）\n2. 与已配置的音色、语速、音高协调，顺势突出其长处，绝不给出冲突的节奏或音高指令\n3. 贴合人设与语境（撒娇/叙事/俏皮等），让描述具体可感\n4. 禁止出现\"收束/收紧/压低/减弱/收小\"等收窄类词汇（会导致声音压窄）\n5. 禁止时间轴分句（\"开头/中段/结尾\"）、禁止 [] 或 () 标签、不要出现歌词原文\n6. 不要思考、不要分析过程，第一句就是最终描述\n\n当前风格：{style}\n歌词：{text}"
+      },
       "sing_tag_prompt": {
         "type": "text",
         "description": "风格标签筛选提示词",
-        "hint": "保留 {style} 和 {text} 占位符。",
+        "hint": "供「仅收集标签」使用。保留 {style} 和 {text}，分别代表风格描述和歌词。",
         "default": "你是一个语气风格标签筛选专家。请从【风格描述】中挑选 2-4 个最贴合的官方风格标签词，用于插件的唱歌风格标签收集。\n\n官方风格词表：\n整体语调：温柔/高冷/活泼/严肃/慵懒/俏皮/深沉/干练/凌厉\n音色定位：磁性/醇厚/清亮/空灵/稚嫩/苍老/甜美/沙哑/醇雅\n基础情绪：开心/悲伤/愤怒/恐惧/惊讶/兴奋/委屈/平静/冷漠\n复合情绪：怅然/欣慰/无奈/愧疚/释然/嫉妒/厌倦/忐忑/动情\n人设腔调：夹子音/御姐音/正太音/大叔音/台湾腔\n角色扮演：孙悟空/林黛玉\n\n规则：\n1. 只能输出上表中的词，空格分隔，2-4 个；无合适词只输出\"无\"\n2. 优先选整体语调与音色定位词，各不超过 2 个（最能决定听感）\n3. 词须与风格描述含义一致，不要强行凑数\n4. 不要输出任何解释、标点或思考过程，第一行即结果\n\n风格描述（基准）：{style}\n歌词：{text}"
-      },
-      "sing_direct_prompt": {
-        "type": "text",
-        "description": "演唱指导提示词（user 通道）",
-        "hint": "演唱描述模板，保留 {style} 和 {text} 占位符。",
-        "default": "你是一个专业的演唱指导。请根据【歌词】与【风格】，用一句 60 字以内的演唱描述，指导如何唱出理想效果。\n要求：\n1. 用\"像……一样\"的画面比喻点明整体气质（如\"像晨露一样清透\"），再给出明快/轻柔/活泼等语调基调，结尾带节奏或音高走向（如\"语速略快，句尾上扬\"）\n2. 与已配置的音色、语速、音高协调，顺势突出其长处，绝不给出冲突的节奏或音高指令\n3. 贴合人设与语境（撒娇/叙事/俏皮等），让描述具体可感\n4. 禁止出现\"收束/收紧/压低/减弱/收小\"等收窄类词汇（会导致声音压窄）\n5. 禁止时间轴分句（\"开头/中段/结尾\"）、禁止 [] 或 () 标签、不要出现歌词原文\n6. 不要思考、不要分析过程，第一句就是最终描述\n\n当前风格：{style}\n歌词：{text}"
       },
       "nl_sing_enabled": {
         "type": "bool",
-        "description": "自然语言触发唱歌",
-        "hint": "唤醒消息匹配「用X的声线唱<歌词>」/「唱<歌词>」句式时直接演唱（正则快路径，零 LLM 依赖，X 需为已有风格组或预置音色名）",
+        "description": "自然语言唱歌",
+        "hint": "唤醒后匹配「唱…」等句式可直接演唱。默认关闭，不影响 /sing 指令。",
         "default": false
       },
       "nl_sing_cooldown": {
         "type": "int",
         "description": "自然语言唱歌冷却（秒）",
-        "hint": "同一对话两次触发的最小间隔，防刷屏；0=不限制",
+        "hint": "同一会话默认间隔 30 秒。设为 0 不限制。",
         "default": 30,
         "slider": {
           "min": 0,
@@ -383,20 +424,20 @@
       },
       "nl_sing_tool": {
         "type": "bool",
-        "description": "NL 唱歌 LLM 工具兜底",
-        "hint": "正则快路径未命中的自由措辞（如「来一段小雪唱的」）由 LLM 工具解析演唱；需同时开启「自然语言触发唱歌」。工具合成在后台执行，不阻塞回复",
+        "description": "允许语言模型调用唱歌工具",
+        "hint": "需启用自然语言唱歌。直接匹配失败时，支持工具调用的对话模型可尝试处理其他说法。",
         "default": false
       }
     }
   },
   "advanced": {
-    "description": "07 · 高级设置",
+    "description": "07 · 高级设置与日志",
     "type": "object",
     "items": {
       "temperature": {
         "type": "float",
         "description": "采样温度（temperature）",
-        "hint": "较高值(0.8)使输出更随机，较低值(0.2)使输出更确定。TTS 推荐 0.6",
+        "hint": "默认 0.6。值越高，生成结果通常越多变。",
         "default": 0.6,
         "slider": {
           "min": 0,
@@ -407,7 +448,7 @@
       "top_p": {
         "type": "float",
         "description": "核采样阈值（top_p）",
-        "hint": "控制生成多样性。值越高多样性越高。推荐 0.95",
+        "hint": "默认 0.95。较小的值会缩小采样范围。",
         "default": 0.95,
         "slider": {
           "min": 0.01,
@@ -417,8 +458,8 @@
       },
       "timeout": {
         "type": "int",
-        "description": "API 请求超时（timeout）",
-        "hint": "单位：秒",
+        "description": "接口请求超时（秒）",
+        "hint": "默认 60 秒。流式合成的等待时间单独设置。",
         "default": 60,
         "slider": {
           "min": 5,
@@ -428,18 +469,19 @@
       },
       "max_retries": {
         "type": "int",
-        "description": "失败重试次数（max_retries）",
+        "description": "失败重试次数",
         "default": 2,
         "slider": {
           "min": 0,
           "max": 10,
           "step": 1
-        }
+        },
+        "hint": "默认 2 次，设为 0 不重试。"
       },
       "enable_plugin_log": {
         "type": "bool",
-        "description": "启用插件日志（WebUI）",
-        "hint": "开启后记录插件运行日志，7 天滚动清理。仅用于 WebUI 日志页面查看，不影响 AstrBot 日志",
+        "description": "记录工作台日志",
+        "hint": "默认关闭。开启后按 7 天滚动清理，不影响 AstrBot 自身日志。",
         "default": false
       }
     }

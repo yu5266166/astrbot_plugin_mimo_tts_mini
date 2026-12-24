@@ -3,7 +3,7 @@
 
 Provides commands for audio format configuration, runtime status inspection,
 and plugin metadata display:
-  /ttsformat  — Set audio output format (mp3/wav/ogg)
+  /ttsformat  — Set audio output format (mp3/wav/ogg/pcm)
   /ttsconfig  — View current session configuration and provider status
   /ttsinfo    — Display plugin version and capability summary
 """
@@ -109,8 +109,8 @@ async def handle_ttsinfo(plugin, event: AstrMessageEvent):
         "基于 MiMO-V2.5-TTS 的精细化语音合成插件",
         "",
         f"支持情感: {len(SUPPORTED_EMOTIONS)} 种",
-        f"内置音色: {len(MIMO_VOICE_LIST)} 种",
-        "控制维度: 情感 语速 音高 呼吸声 重音 方言 音量 笑声 停顿（唱歌仅 /sing）",
+        f"音色选项: 跟随集群 + {len(MIMO_VOICE_LIST) - 1} 个命名音色",
+        "控制维度: 情感 语速 音高 呼吸声 重音 方言 音量 笑声 停顿",
         "",
         "主要命令:",
         "  /mimo_say <文本>  - 即时合成",

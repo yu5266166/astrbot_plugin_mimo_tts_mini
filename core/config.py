@@ -342,9 +342,7 @@ class ConfigManager:
 
     @property
     def sing_style_source(self) -> str:
-        """唱歌风格注入源：prompt=user 自然语言描述（默认，官方唱歌风格通道，实测稳定）；
-        tag=assistant 括号风格标签（实验：实测 (唱歌 词…) 多风格组合会朗读，供未来模型/格式验证）；
-        off=关闭风格注入。"""
+        """prompt 使用自然语言；tag 仅收集标签；off 跳过收集，不禁用演唱指导。"""
         return str(self._flat.get("sing_style_source", "prompt") or "prompt")
 
     @property

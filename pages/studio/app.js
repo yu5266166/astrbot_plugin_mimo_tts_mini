@@ -7,6 +7,9 @@ const copy = value => JSON.parse(JSON.stringify(value));
 const route = () => nav.find(n => n[0] === location.hash.slice(1)) || nav[0];
 const app = Vue.createApp({
   data: () => ({
+    notes:{api_settings:'连接 MiMO 服务',voice_settings:'新会话的起始音色',tts_parameters:'语气、语速与表现细节',
+      output_settings:'触发规则、文字与音频格式',voice_polish:'用对话模型添加朗读标签',
+      sing_settings:'风格库、演唱润色与自然语言触发',advanced:'采样参数、请求重试与日志'},
     nav, page:route()[0], loaded:false, failure:'', data:{}, draft:{}, voices:[], emotions:[], formats:[],
     busy:false, toast:'', bad:false, text:'', audio:null, voice:'', tuning:{}, read:{}, sing:false, style:'',
     sessions:[], query:'', edit:null, pending:'', logs:[], stats:{}, level:'',
@@ -25,8 +28,15 @@ const app = Vue.createApp({
   methods:{
     icon, copy,
     label(value){
-      const labels = ['开心','悲伤','生气','中性','耳语','惊讶','兴奋','温柔','严肃','浪漫','害怕','厌恶','讽刺','怀旧','俏皮','平静','焦虑','自豪','柔情','慵懒'];
-      return labels[this.emotions.indexOf(value)] || ({'':'自动识别', auto:'自动识别',off:'关闭',mimo_default:'跟随集群',prompt:'自然语言提示',tag:'标签',voice_input:'语音输入'})[value] || value;
+      if(value==='auto') return '自动识别';
+      const spec=this.field('emotion_override');
+      return spec.labels?.[spec.options.indexOf(value)] ?? value;
+    },
+    defaultText(spec){
+      const value=spec.default;
+      if(spec.type==='bool') return value?'开启':'关闭';
+      const display=v=>spec.labels?.[spec.options?.indexOf(v)] ?? (v===''?'留空':v);
+      return Array.isArray(value)?value.map(display).join('、'):display(value);
     },
     field(k){ return this.data.schema.tts_parameters.items[k]; },
     notify(text,bad=false){

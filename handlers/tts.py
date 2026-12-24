@@ -122,7 +122,7 @@ async def handle_sing(plugin, event: AstrMessageEvent):
 
 
 async def handle_ttsraw(plugin, event: AstrMessageEvent):
-    """/ttsraw <文本> — 不带情感的纯文本合成"""
+    """/ttsraw <文本> — 直接合成文本，沿用会话参数"""
     text = plugin._parse_cmd(event, "/ttsraw")
     if not text:
         yield MessageEventResult().message("用法: /ttsraw <文本>")

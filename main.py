@@ -321,7 +321,7 @@ class MiMoTTSPlugin(Star):
     @filter.command("ttsraw")
     @filter.permission_type(filter.PermissionType.ADMIN)
     async def cmd_ttsraw(self, event: AstrMessageEvent):
-        """纯文本合成（不带情感） /ttsraw <文本>"""
+        """直接合成（沿用会话参数） /ttsraw <文本>"""
         async for item in handle_ttsraw(self, event):
             yield item
 
@@ -447,7 +447,7 @@ class MiMoTTSPlugin(Star):
     @filter.command("ttsformat")
     @filter.permission_type(filter.PermissionType.ADMIN)
     async def cmd_ttsformat(self, event: AstrMessageEvent):
-        """设置音频输出格式 /ttsformat <mp3|wav|ogg>"""
+        """设置音频输出格式 /ttsformat <mp3|wav|ogg|pcm>"""
         async for item in handle_ttsformat(self, event):
             yield item
 
